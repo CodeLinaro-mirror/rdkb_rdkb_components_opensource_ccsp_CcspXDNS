@@ -27,6 +27,14 @@
 #include "cosa_xdns_webconfig_api.h"
 #include <trower-base64/base64.h>
 #include "secure_wrapper.h"
+#include "ccsp_psm_helper.h"
+
+#ifdef WAN_FAILOVER_SUPPORTED
+#define PSM_MESH_WAN_IFNAME "dmsb.Mesh.WAN.Interface.Name"
+#define PSM_VALUE_GET_STRING(name, str) PSM_Get_Record_Value2(bus_handle, "eRT.", name, NULL, &(str))
+extern ANSC_HANDLE bus_handle;
+#endif //WAN_FAILOVER_SUPPORTED
+
 int isValidIPv4Address(char *ipAddress)
 {
     struct sockaddr_in sa;
@@ -205,11 +213,30 @@ CcspXdnsConsoleTrace(("RDK_LOG_DEBUG, Xdns %s : ENTER \n", __FUNCTION__ ));
                 CcspTraceError(("CcspXDNS: Failed to get sysevent fd %d\n", fd));
                 return FALSE;
             }
-            char currentWanIfname[32] = {0};
-            if( sysevent_get(fd, token, "current_wan_ifname", currentWanIfname, sizeof(currentWanIfname)) == 0 &&
-                strncmp(currentWanIfname, "erouter0", 8) == 0 )
+#ifdef FEATURE_RDKB_CONFIGURABLE_WAN_INTERFACE
+            char mesh_wan_ifname[32];
+            char *pStr = NULL;
+            int safec_rc = -1;
+            memset(mesh_wan_ifname,0,sizeof(mesh_wan_ifname));
+            if(bus_handle && PSM_VALUE_GET_STRING(PSM_MESH_WAN_IFNAME, pStr) == CCSP_SUCCESS && pStr)
             {
+               safec_rc = strcpy_s(mesh_wan_ifname, sizeof(mesh_wan_ifname),pStr);
+               ERR_CHK(safec_rc);
+               Ansc_FreeMemory_Callback(pStr);
+               pStr = NULL;
+            }
 #endif
+            char current_wan_ifname[32] = {0};
+            sysevent_get(fd, token, "current_wan_ifname", current_wan_ifname, sizeof(current_wan_ifname));
+#ifdef FEATURE_RDKB_CONFIGURABLE_WAN_INTERFACE
+            if(strcmp(current_wan_ifname, mesh_wan_ifname ) != 0)
+#else
+            char default_wan_ifname[32] = {0};
+            sysevent_get(fd, token, "wan_ifname", default_wan_ifname, sizeof(default_wan_ifname));
+            if(strcmp(current_wan_ifname,default_wan_ifname ) == 0)
+#endif //FEATURE_RDKB_CONFIGURABLE_WAN_INTERFACE
+            {
+#endif //WAN_FAILOVER_SUPPORTED
                 FILE *fp1 = NULL;
                 fp1 = fopen(DNSMASQ_SERVERS_CONF ,"r");
                 if(fp1 == NULL)
