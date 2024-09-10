@@ -47,6 +47,9 @@
 #include "safec_lib_common.h"
 #include "webconfig_framework.h"
 #include "secure_wrapper.h"
+#include "cap.h"
+static cap_user appcaps;
+#define DEBUG_INI_NAME  "/etc/debug.ini"
 
 #define XDNS_BOOTUP_INIT_FILE "/tmp/xdns_bootup_initialized"
 
@@ -292,6 +295,32 @@ void sig_handler(int sig)
 
 }
 
+static bool drop_root()
+{
+    bool ret = false;
+    bool retval = false;
+    ret = isBlocklisted();
+    if(ret)
+    {
+        CcspTraceInfo(("NonRoot feature is disabled\n"));
+    }
+    else
+    {
+    CcspTraceInfo(("NonRoot feature is enabled, dropping root privileges for CcspXdnsSsp process\n"));
+    appcaps.caps = NULL;
+    appcaps.user_name = NULL;
+
+    if(init_capability() != NULL) {
+        if(drop_root_caps(&appcaps) != -1) {
+            if(update_process_caps(&appcaps) != -1) {
+                read_capability(&appcaps);
+                retval = true;
+              }
+           }
+        }
+    }
+    return retval;
+}
 
 int main(int argc, char* argv[])
 {
@@ -308,6 +337,10 @@ int main(int argc, char* argv[])
 
 #if defined(_DEBUG) && defined(_COSA_SIM_)
     AnscSetTraceLevel(CCSP_TRACE_LEVEL_INFO);
+#endif
+
+#ifdef FEATURE_SUPPORT_RDKLOG
+    RDK_LOGGER_INIT();
 #endif
 
     for (idx = 1; idx < argc; idx++)
@@ -379,6 +412,10 @@ int main(int argc, char* argv[])
 
     /* Set the global pComponentName */
     pComponentName = CCSP_COMPONENT_NAME_XDNS;
+
+    if(!drop_root()) {
+         CcspTraceInfo(("drop_root method failed!\n"));
+    }
 
 #ifdef   _DEBUG
     /*AnscSetTraceLevel(CCSP_TRACE_LEVEL_INFO);*/
