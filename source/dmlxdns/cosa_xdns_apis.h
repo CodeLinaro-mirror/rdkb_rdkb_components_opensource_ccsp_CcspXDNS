@@ -48,6 +48,12 @@
 #define  COSA_DML_RR_NAME_NATAlias                       "Alias"
 #define  COSA_DML_RR_NAME_NATbNew                        "bNew"
 
+#ifdef WAN_FAILOVER_SUPPORTED
+#include "ccsp_psm_helper.h"
+#define PSM_MESH_WAN_IFNAME "dmsb.Mesh.WAN.Interface.Name"
+#define PSM_VALUE_GET_STRING(name, str) PSM_Get_Record_Value2(bus_handle, "eRT.", name, NULL, &(str))
+#endif //WAN_FAILOVER_SUPPORTED
+
 /*
 typedef enum _PingServerType
 {
@@ -144,6 +150,7 @@ void CreateDnsmasqServerConf(PCOSA_DATAMODEL_XDNS pMyObject);
 void ReplaceDnsmasqConfEntry(char* macaddress, char (*overrideEntry)[MAX_BUF_SIZE], int count);
 void ResetDnsmasqConfFile();
 void AppendDnsmasqConfEntry(char (*string1)[MAX_BUF_SIZE], int count);
+void RefreshResolvConfEntry();
 int SetXdnsConfig();
 int UnsetXdnsConfig();
 int isValidIPv4Address(char *ipAddress);

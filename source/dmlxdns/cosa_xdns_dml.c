@@ -30,8 +30,6 @@
 #include "ccsp_psm_helper.h"
 
 #ifdef WAN_FAILOVER_SUPPORTED
-#define PSM_MESH_WAN_IFNAME "dmsb.Mesh.WAN.Interface.Name"
-#define PSM_VALUE_GET_STRING(name, str) PSM_Get_Record_Value2(bus_handle, "eRT.", name, NULL, &(str))
 extern ANSC_HANDLE bus_handle;
 #endif //WAN_FAILOVER_SUPPORTED
 

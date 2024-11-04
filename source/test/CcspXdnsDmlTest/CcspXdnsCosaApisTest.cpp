@@ -884,18 +884,23 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CosaDmlGetSelfHealCfg2)
 
 TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize)
 {
-    FILE *fp1 = NULL;
-    ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
+    char buf[] = "1";
+    FILE mockFile;
+    FILE *fp1 = &mockFile;
     PCOSA_DATAMODEL_XDNS pMyObject = NULL;
+    rbusHandle_t mockRbusHandle = reinterpret_cast<rbusHandle_t>(0x1234);
     pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
     ASSERT_NE(pMyObject, nullptr);
+
+    EXPECT_CALL(*g_rbusMock, rbus_open(_, _))
+        .Times(1)
+        .WillOnce(DoAll(SetArgPointee<0>(mockRbusHandle), Return(RBUS_ERROR_SUCCESS)));
 
     AnscSListInitializeHeader( &pMyObject->XDNSDeviceList );
     pMyObject->MaxInstanceNumber = 0;
     pMyObject->ulXDNSNextInstanceNumber = 1;
 
     EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
-        .Times(2)
         .WillRepeatedly(Return(fp1));
 
     EXPECT_CALL(*g_syscfgMock, syscfg_init())
@@ -906,13 +911,160 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize)
         .Times(1)
         .WillOnce(Return(0));
 
-    EXPECT_CALL(*g_rbusMock, rbus_open(_, _))
-        .Times(1);
-
     EXPECT_CALL(*g_rbusMock, rbusEvent_Subscribe(_, _, _, _, _))
-        .Times(1);
+        .Times(2)
+        .WillRepeatedly(Return(RBUS_ERROR_SUCCESS));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_get(_, StrEq("X_RDKCENTRAL-COM_XDNS"), _, _))
+        .Times(1)
+        .WillOnce(DoAll(testing::SetArrayArgument<2>(buf, buf + sizeof(buf)), Return(0)));
+
+    EXPECT_CALL(*g_fileIOMock, unlink(_)).Times(1).WillOnce(Return(0));
+
+    EXPECT_CALL(*g_fileIOMock, fgets(_, _, fp1)).Times(testing::AnyNumber());
+
+    EXPECT_CALL(*g_fileIOMock, fclose(_)).WillRepeatedly(Return(0));
 
     EXPECT_EQ(CosaXDNSInitialize((ANSC_HANDLE)pMyObject), ANSC_STATUS_SUCCESS);
+
+    free(pMyObject);
+    pMyObject = NULL;
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize1)
+{
+    FILE mockFile;
+    FILE *fp1 = &mockFile;
+    PCOSA_DATAMODEL_XDNS pMyObject = NULL;
+    pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pMyObject, nullptr);
+
+    EXPECT_CALL(*g_rbusMock, rbus_open(_, _)).WillOnce(::testing::Return(RBUS_ERROR_BUS_ERROR));
+    EXPECT_EQ(CosaXDNSInitialize((ANSC_HANDLE)pMyObject), ANSC_STATUS_FAILURE);
+
+    free(pMyObject);
+    pMyObject = NULL;
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize2)
+{
+    PCOSA_DATAMODEL_XDNS pMyObject = NULL;
+    rbusHandle_t mockRbusHandle = reinterpret_cast<rbusHandle_t>(0x1234);
+    pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pMyObject, nullptr);
+
+    EXPECT_CALL(*g_rbusMock, rbus_open(_, _))
+        .Times(1)
+        .WillOnce(DoAll(SetArgPointee<0>(mockRbusHandle), Return(RBUS_ERROR_SUCCESS)));
+
+    AnscSListInitializeHeader( &pMyObject->XDNSDeviceList );
+    pMyObject->MaxInstanceNumber = 0;
+    pMyObject->ulXDNSNextInstanceNumber = 1;
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_init())
+        .WillOnce(::testing::Return(-1));
+
+    EXPECT_EQ(CosaXDNSInitialize((ANSC_HANDLE)pMyObject), ANSC_STATUS_FAILURE);
+
+    free(pMyObject);
+    pMyObject = NULL;
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize3)
+{
+    char buf[] = "1";
+    FILE mockFile;
+    FILE *fp1 = &mockFile;
+    PCOSA_DATAMODEL_XDNS pMyObject = NULL;
+    rbusHandle_t mockRbusHandle = reinterpret_cast<rbusHandle_t>(0x1234);
+    pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pMyObject, nullptr);
+
+    EXPECT_CALL(*g_rbusMock, rbus_open(_, _))
+        .Times(1)
+        .WillOnce(DoAll(SetArgPointee<0>(mockRbusHandle), Return(RBUS_ERROR_SUCCESS)));
+
+    AnscSListInitializeHeader( &pMyObject->XDNSDeviceList );
+    pMyObject->MaxInstanceNumber = 0;
+    pMyObject->ulXDNSNextInstanceNumber = 1;
+
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
+        .WillRepeatedly(Return(fp1));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_init())
+        .Times(1)
+        .WillOnce(Return(0));
+
+    EXPECT_CALL(*g_safecLibMock, _strcpy_s_chk(_, _, _, _))
+        .Times(1)
+        .WillOnce(Return(0));
+
+    EXPECT_CALL(*g_rbusMock, rbusEvent_Subscribe(_, StrEq("Device.X_RDK_WanManager.CurrentActiveInterface"), _, _, _))
+        .WillOnce(::testing::Return(RBUS_ERROR_BUS_ERROR));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_get(_, StrEq("X_RDKCENTRAL-COM_XDNS"), _, _))
+        .Times(1)
+        .WillOnce(DoAll(testing::SetArrayArgument<2>(buf, buf + sizeof(buf)), Return(0)));
+
+    EXPECT_CALL(*g_fileIOMock, unlink(_)).Times(1).WillOnce(Return(0));
+
+    EXPECT_CALL(*g_fileIOMock, fgets(_, _, fp1)).Times(testing::AnyNumber());
+
+    EXPECT_CALL(*g_fileIOMock, fclose(_)).WillRepeatedly(Return(0));
+
+    EXPECT_EQ(CosaXDNSInitialize((ANSC_HANDLE)pMyObject), ANSC_STATUS_FAILURE);
+
+    free(pMyObject);
+    pMyObject = NULL;
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize4)
+{
+    char buf[] = "1";
+    FILE mockFile;
+    FILE *fp1 = &mockFile;
+    PCOSA_DATAMODEL_XDNS pMyObject = NULL;
+    rbusHandle_t mockRbusHandle = reinterpret_cast<rbusHandle_t>(0x1234);
+    pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pMyObject, nullptr);
+
+    EXPECT_CALL(*g_rbusMock, rbus_open(_, _))
+        .Times(1)
+        .WillOnce(DoAll(SetArgPointee<0>(mockRbusHandle), Return(RBUS_ERROR_SUCCESS)));
+
+    AnscSListInitializeHeader( &pMyObject->XDNSDeviceList );
+    pMyObject->MaxInstanceNumber = 0;
+    pMyObject->ulXDNSNextInstanceNumber = 1;
+
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
+        .WillRepeatedly(Return(fp1));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_init())
+        .Times(1)
+        .WillOnce(Return(0));
+
+    EXPECT_CALL(*g_safecLibMock, _strcpy_s_chk(_, _, _, _))
+        .Times(1)
+        .WillOnce(Return(0));
+
+    EXPECT_CALL(*g_rbusMock, rbusEvent_Subscribe(_, StrEq("Device.X_RDK_WanManager.CurrentActiveInterface"), _, _, _))
+        .Times(1)
+        .WillOnce(Return(RBUS_ERROR_SUCCESS));;
+
+    EXPECT_CALL(*g_rbusMock, rbusEvent_Subscribe(_, StrEq("Device.X_RDK_WanManager.CurrentActiveDNS"), _, _, _))
+        .WillOnce(::testing::Return(RBUS_ERROR_BUS_ERROR));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_get(_, StrEq("X_RDKCENTRAL-COM_XDNS"), _, _))
+        .Times(1)
+        .WillOnce(DoAll(testing::SetArrayArgument<2>(buf, buf + sizeof(buf)), Return(0)));
+
+    EXPECT_CALL(*g_fileIOMock, unlink(_)).Times(1).WillOnce(Return(0));
+
+    EXPECT_CALL(*g_fileIOMock, fgets(_, _, fp1)).Times(testing::AnyNumber());
+
+    EXPECT_CALL(*g_fileIOMock, fclose(_)).WillRepeatedly(Return(0));
+
+    EXPECT_EQ(CosaXDNSInitialize((ANSC_HANDLE)pMyObject), ANSC_STATUS_FAILURE);
 
     free(pMyObject);
     pMyObject = NULL;
@@ -1023,6 +1175,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_eventReceiveHandler2)
     rbusEvent_t event;
     rbusEventSubscription_t subscription;
 
+    event.name = "Device.X_RDK_WanManager.CurrentActiveInterface";
     rbusValue_t value = (rbusValue_t)malloc(sizeof(_rbusValue));
 
     value->type = RBUS_STRING;
@@ -1031,10 +1184,50 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_eventReceiveHandler2)
     strcpy((char*)value->d.bytes->data, "erouter0");
     value->d.bytes->posWrite = strlen("erouter0") + 1;
 
-    const char* eventName = "Device.X_RDK_WanManager.CurrentActiveInterface";
+    EXPECT_CALL(*g_rbusMock, rbusObject_GetValue(_, NULL)).Times(1).WillOnce(Return(value));
+    EXPECT_CALL(*g_rbusMock, rbusValue_GetString(value, _)).Times(1).WillOnce(Return("erouter0"));
+
+    EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("Device.X_RDK_WanManager.CurrentActiveInterface"), strlen("Device.X_RDK_WanManager.CurrentActiveInterface"), StrEq(event.name), _, _, _))
+    .WillOnce(DoAll(
+        testing::SetArgPointee<3>(0),
+        Return(EOK)
+    ));
+
+    eventReceiveHandler(handle, &event, &subscription);
+    free(value->d.bytes->data);
+    free(value->d.bytes);
+    free(value);
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_eventReceiveHandler3)
+{
+    rbusHandle_t handle;
+    rbusEvent_t event;
+    rbusEventSubscription_t subscription;
+
+    event.name = "Device.X_RDK_WanManager.CurrentActiveDNS";
+    rbusValue_t value = (rbusValue_t)malloc(sizeof(_rbusValue));
+
+    value->type = RBUS_STRING;
+    value->d.bytes = (rbusBuffer_t)malloc(sizeof(_rbusBuffer));
+    value->d.bytes->data = (uint8_t*)malloc(strlen("erouter0") + 1);
+    strcpy((char*)value->d.bytes->data, "erouter0");
+    value->d.bytes->posWrite = strlen("erouter0") + 1;
 
     EXPECT_CALL(*g_rbusMock, rbusObject_GetValue(_, NULL)).Times(1).WillOnce(Return(value));
     EXPECT_CALL(*g_rbusMock, rbusValue_GetString(value, _)).Times(1).WillOnce(Return("erouter0"));
 
+    EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("Device.X_RDK_WanManager.CurrentActiveInterface"), strlen("Device.X_RDK_WanManager.CurrentActiveInterface"), StrEq(event.name), _, _, _))
+    .WillOnce(Return(ESNULLP));
+
+    EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("Device.X_RDK_WanManager.CurrentActiveDNS"), strlen("Device.X_RDK_WanManager.CurrentActiveDNS"), StrEq(event.name), _, _, _))
+    .WillOnce(DoAll(
+        testing::SetArgPointee<3>(0),
+        Return(EOK)
+    ));
+
     eventReceiveHandler(handle, &event, &subscription);
+    free(value->d.bytes->data);
+    free(value->d.bytes);
+    free(value);
 }

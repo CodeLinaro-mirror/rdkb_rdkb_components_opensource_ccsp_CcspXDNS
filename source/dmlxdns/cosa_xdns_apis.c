@@ -72,10 +72,11 @@
 #include "cosa_xdns_apis.h"
 #include <sys/inotify.h>
 #include <limits.h>
-#ifdef WAN_FAILOVER_SUPPORTED
 #include <rbus.h>
+#ifdef WAN_FAILOVER_SUPPORTED
 #define COMMAND_MAX 256
-#endif
+extern ANSC_HANDLE bus_handle;
+#endif //WAN_FAILOVER_SUPPORTED
 #include "ccsp_xdnsLog_wrapper.h"
 #include "safec_lib_common.h"
 #include "secure_wrapper.h"
@@ -90,12 +91,11 @@
 
     extern FILE* fopen_mock(const char* filename, const char* mode);
     #define fopen                     fopen_mock    // Mock fopen for testing
-    
+
 #endif
 
 void* MonitorResolvConfForChanges(void *arg);
 
-#ifdef WAN_FAILOVER_SUPPORTED
 STATIC void eventReceiveHandler(
     rbusHandle_t handle,
     rbusEvent_t const* event,
@@ -106,23 +106,42 @@ STATIC void eventReceiveHandler(
 
     const char* eventName = event->name;
     rbusValue_t valBuff;
+    errno_t rc = -1;
+    int ind = -1;
     valBuff = rbusObject_GetValue(event->data, NULL );
     if(!valBuff)
     {
-        CcspTraceWarning(("XDNSEventConsumer : FAILED, value is NULL\n"));
+        CcspTraceError(("XDNSEventConsumer : FAILED, value is NULL\n"));
     }
     else
     {
         const char* newValue = rbusValue_GetString(valBuff, NULL);
-        if ( strcmp(eventName,"Device.X_RDK_WanManager.CurrentActiveInterface") == 0 )
+        rc = strcmp_s("Device.X_RDK_WanManager.CurrentActiveInterface", strlen("Device.X_RDK_WanManager.CurrentActiveInterface"), eventName, &ind);
+        ERR_CHK(rc);
+        if((!ind) && (rc == EOK))
         {
-            CcspTraceWarning(("XDNSEventConsumer : New value of CurrentActiveInterface is = %s\n",newValue));
+            CcspTraceInfo(("XDNSEventConsumer : New value of CurrentActiveInterface is = %s\n",newValue));
+            return;
+        }
+        rc = strcmp_s("Device.X_RDK_WanManager.CurrentActiveDNS", strlen("Device.X_RDK_WanManager.CurrentActiveDNS"), eventName, &ind);
+        ERR_CHK(rc);
+        if((!ind) && (rc == EOK))
+        {
+            CcspTraceInfo(("XDNSEventConsumer : New value of CurrentActiveDNS is = %s\n",newValue));
+            RefreshResolvConfEntry();
+            return;
         }
     }
 }
 
-/* sysevent definitions */
+#ifdef WAN_FAILOVER_SUPPORTED
+#ifdef FEATURE_RDKB_CONFIGURABLE_WAN_INTERFACE
+static char mesh_wan_ifname[16];
+static char default_wan_ifname[16];
+#else
 #define XDNS_PRIMARY_WAN_IF_NAME "erouter0"
+#endif //FEATURE_RDKB_CONFIGURABLE_WAN_INTERFACE
+/* sysevent definitions */
 #define XDNS_SYSEVENT_CURRENT_WAN_IFNAME_EVENT "current_wan_ifname"
 #define NUM_SYSEVENT_TYPES (sizeof(xdnsSysEvent_type_table)/sizeof(xdnsSysEvent_type_table[0]))
 
@@ -233,7 +252,14 @@ void xdns_handle_sysevent_notification(char *event, char *val)
             {
                 if(strcmp(val, prevWanIfname) != 0)
                 {
+#ifdef FEATURE_RDKB_CONFIGURABLE_WAN_INTERFACE
+                    int ind = -1;
+                    rc = strcmp_s(mesh_wan_ifname, strlen(mesh_wan_ifname), val, &ind);
+                    ERR_CHK(rc);
+                    if((!ind) && (rc == EOK))
+#else
                     if(strncmp(val, XDNS_PRIMARY_WAN_IF_NAME, sizeof(XDNS_PRIMARY_WAN_IF_NAME)))
+#endif
                     {
                         CcspTraceWarning(("CcspXDNS: Unset XDNS config\n"));
                         UnsetXdnsConfig();
@@ -374,7 +400,8 @@ void xdns_handle_sysevent_async(void)
         CcspTraceError(("%s: create the event handle thread error!\n", __FUNCTION__));
     }
 }
-#endif
+#endif //WAN_FAILOVER_SUPPORTED
+
 void GetDnsMasqFileEntry(char* macaddress, char (*defaultEntry)[MAX_BUF_SIZE])
 {
     FILE *fp1;
@@ -1316,6 +1343,15 @@ CosaXDNSInitialize
     ANSC_STATUS                     returnStatus         = ANSC_STATUS_SUCCESS;
     PCOSA_DATAMODEL_XDNS            pMyObject            = (PCOSA_DATAMODEL_XDNS )hThisObject;
 
+    int ret = RBUS_ERROR_SUCCESS;
+    rbusHandle_t handle;
+    ret = rbus_open(&handle, "XDNSEventConsumer");
+    if(ret != RBUS_ERROR_SUCCESS)
+    {
+        CcspTraceError(("XDNSEventConsumer: rbus_open failed: %d\n", ret));
+        return ANSC_STATUS_FAILURE;
+    }
+
     AnscSListInitializeHeader( &pMyObject->XDNSDeviceList );
     pMyObject->MaxInstanceNumber        = 0;
     pMyObject->ulXDNSNextInstanceNumber   = 1;
@@ -1323,7 +1359,8 @@ CosaXDNSInitialize
     // Initialize syscfg to make syscfg calls
     if (0 != syscfg_init())
     {
-    	CcspXdnsConsoleTrace(("CcspXDNSInitialize Error: syscfg_init() failed!! \n"));
+        CcspTraceError(("CcspXDNSInitialize Error: syscfg_init() failed!! \n"));
+        return ANSC_STATUS_FAILURE;
     }
 
     printf("#### XDNS - calling CosaXDNSInitialize");
@@ -1338,28 +1375,43 @@ CosaXDNSInitialize
 */
 #ifdef WAN_FAILOVER_SUPPORTED
     errno_t rc = -1;
+#ifdef FEATURE_RDKB_CONFIGURABLE_WAN_INTERFACE
+    char *pStr = NULL;
+    memset(mesh_wan_ifname, 0, sizeof(mesh_wan_ifname));
+    if(bus_handle && PSM_VALUE_GET_STRING(PSM_MESH_WAN_IFNAME, pStr) == CCSP_SUCCESS && pStr)
+    {
+        rc = strcpy_s(mesh_wan_ifname, sizeof(mesh_wan_ifname),pStr);
+        ERR_CHK(rc);
+        Ansc_FreeMemory_Callback(pStr);
+        pStr = NULL;
+    }
+    // XDNS feature will be disabled if current WAN ifname matches mesh WAN ifname
+    CcspTraceInfo(("mesh_wan_ifname : %s\n", mesh_wan_ifname));
+    memset(default_wan_ifname, 0, sizeof(default_wan_ifname));
+    sysevent_get(sysevent_fd, sysEtoken, "wan_ifname", default_wan_ifname, sizeof(default_wan_ifname));
+    rc = strcpy_s(prevWanIfname, sizeof(prevWanIfname), default_wan_ifname);
+#else
     rc = strcpy_s(prevWanIfname, sizeof(prevWanIfname), XDNS_PRIMARY_WAN_IF_NAME);
+#endif //FEATURE_RDKB_CONFIGURABLE_WAN_INTERFACE
     if(rc != EOK)
     {
         ERR_CHK(rc);
     }
     xdns_handle_sysevent_async();
-    int ret = RBUS_ERROR_SUCCESS;
-    rbusHandle_t handle;
-    ret = rbus_open(&handle, "XDNSEventConsumer");
-    if(ret != RBUS_ERROR_SUCCESS)
-    {
-        CcspTraceError(("XDNSEventConsumer: rbus_open failed: %d\n", ret));
-        return ANSC_STATUS_FAILURE;
-    }
 
     ret = rbusEvent_Subscribe(handle, "Device.X_RDK_WanManager.CurrentActiveInterface", eventReceiveHandler, NULL, 0);
     if(ret != RBUS_ERROR_SUCCESS)
     {
-        CcspTraceError(("AdvSecurityEventConsumer: rbusEvent_Subscribe failed: %d\n", ret));
+        CcspTraceError(("XDNSEventConsumer: CurrentActiveInterface rbusEvent_Subscribe failed: %d\n", ret));
         return ANSC_STATUS_FAILURE;
     }
-#endif
+#endif //WAN_FAILOVER_SUPPORTED
+    ret = rbusEvent_Subscribe(handle, "Device.X_RDK_WanManager.CurrentActiveDNS", eventReceiveHandler, NULL, 0);
+    if(ret != RBUS_ERROR_SUCCESS)
+    {
+        CcspTraceError(("XDNSEventConsumer: CurrentActiveDNS rbusEvent_Subscribe failed: %d\n", ret));
+        return ANSC_STATUS_FAILURE;
+    }
     printf("#### XDNS - CosaXDNSInitialize done. return %ld", returnStatus);
 
     return returnStatus;
