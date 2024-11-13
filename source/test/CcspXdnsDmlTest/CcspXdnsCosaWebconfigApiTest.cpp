@@ -17,6 +17,7 @@
 * limitations under the License.
 */
 
+#include "FopenMock.h"
 #include "CcspXdnsMock.h"
 
 class CcspXdnsCosaWebconfigApiTestFixture : public ::testing::Test {
@@ -36,6 +37,7 @@ protected:
         g_utopiaMock = new utopiaMock();
         g_rbusMock = new rbusMock();
         g_fileIOMock = new FileIOMock();
+        g_fopenMock = new FopenMock();
     }
 
     void TearDown() override {
@@ -53,6 +55,7 @@ protected:
         delete g_utopiaMock;
         delete g_rbusMock;
         delete g_fileIOMock;
+        delete g_fopenMock;
 
         g_syscfgMock = nullptr;
         g_anscMemoryMock = nullptr;
@@ -68,6 +71,7 @@ protected:
         g_utopiaMock = nullptr;
         g_rbusMock = nullptr;
         g_fileIOMock = nullptr;
+        g_fopenMock = nullptr;
     }
 };
 
@@ -207,7 +211,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, xdns_read_dns_ipTest)
     const char *UseRDKDefaultDeviceDnsIPv6 = "::1";
     FILE* fp = (FILE *)NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -222,7 +226,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, xdns_read_dns_ipTest2)
     const char *UseRDKDefaultDeviceDnsIPv6 = "::1";
     FILE* fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -248,7 +252,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, xdns_read_dns_ipTest3)
 
     snprintf(buff, sizeof(buff), "nameserver %s", UseRDKDefaultDeviceDnsIPv4);
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -281,7 +285,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, xdns_read_dns_ipTest4)
 
     snprintf(buff, sizeof(buff), "nameserver %s", UseRDKDefaultDeviceDnsIPv6);
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -313,7 +317,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, xdns_read_dns_ipTest5)
 
     snprintf(buff, sizeof(buff), "nameserver %s", UseRDKDefaultDeviceDnsIPv6);
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -536,7 +540,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, xdns_read_load_dns_ipTest)
     const char *UseRDKDefaultDeviceIPv6 = "::1";
     FILE* fp = (FILE *)NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(2)
         .WillRepeatedly(Return(fp));
 
@@ -565,7 +569,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, xdns_read_load_dns_ipTest2)
 
     snprintf(buff, sizeof(buff), "nameserver %s", UseRDKDefaultDeviceIPv6);
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(2)
         .WillRepeatedly(Return(fp));
 
@@ -610,7 +614,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, xdns_read_load_dns_ipTest3)
 
     snprintf(buff, sizeof(buff), "nameserver %s", UseRDKDefaultDeviceIPv6);
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(2)
         .WillRepeatedly(Return(fp));
 
@@ -1845,7 +1849,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, apply_XDNS_cache_ToDBTest)
 
     FILE* fp = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -1905,7 +1909,7 @@ TEST_F(CcspXdnsCosaWebconfigApiTestFixture, apply_XDNS_cache_ToDBTest2)
 
     FILE* fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1);
 
     EXPECT_NE(apply_XDNS_cache_ToDB(tmp_xdns_cache), 0);

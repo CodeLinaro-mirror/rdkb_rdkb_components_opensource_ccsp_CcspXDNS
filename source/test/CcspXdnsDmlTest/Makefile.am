@@ -39,9 +39,11 @@ CcspXdnsDmlTest_gtest_bin_CPPFLAGS = \
 CcspXdnsDmlTest_gtest_bin_CPPFLAGS += \
     -DWAN_FAILOVER_SUPPORTED \
     -D_CBR_PRODUCT_REQ_ \
-    -DFEATURE_IPV6
+    -DFEATURE_IPV6 \
+    -DUNIT_TEST_DOCKER_SUPPORT
 
 CcspXdnsDmlTest_gtest_bin_SOURCES = \
+    FopenMock.cpp \
     CcspXdnsMock.cpp \
     CcspXdnsCosaDmlTest.cpp \
     CcspXdnsCosaApisTest.cpp \

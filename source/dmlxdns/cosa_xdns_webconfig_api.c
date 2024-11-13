@@ -27,6 +27,16 @@
 xdns_cache XDNS_Data_Cache;
 xdns_cache XDNS_tmp_bck;
 
+#ifndef UNIT_TEST_DOCKER_SUPPORT
+    #define STATIC static
+#else
+    #define STATIC
+
+    extern FILE* fopen_mock(const char* filename, const char* mode);
+    #define fopen                     fopen_mock    // Mock fopen for testing
+    
+#endif
+
 int CheckIfIpIsValid( char *ipAddress )
 {
 

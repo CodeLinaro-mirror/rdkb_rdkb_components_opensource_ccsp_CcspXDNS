@@ -83,10 +83,20 @@
 
 #define BUF_LEN (10 * (sizeof(struct inotify_event) + NAME_MAX + 1))
 
+#ifndef UNIT_TEST_DOCKER_SUPPORT
+    #define STATIC static
+#else
+    #define STATIC
+
+    extern FILE* fopen_mock(const char* filename, const char* mode);
+    #define fopen                     fopen_mock    // Mock fopen for testing
+    
+#endif
+
 void* MonitorResolvConfForChanges(void *arg);
 
 #ifdef WAN_FAILOVER_SUPPORTED
-static void eventReceiveHandler(
+STATIC void eventReceiveHandler(
     rbusHandle_t handle,
     rbusEvent_t const* event,
     rbusEventSubscription_t* subscription)

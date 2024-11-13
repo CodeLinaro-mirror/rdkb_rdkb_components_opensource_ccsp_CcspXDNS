@@ -157,6 +157,53 @@ CosaUtilStringToHex
 msgpack_object* __finder_comp( const char *name,
                           msgpack_object_type expect_type,
                           msgpack_object_map *map );
+  
+void eventReceiveHandler(
+    rbusHandle_t handle,
+    rbusEvent_t const* event,
+    rbusEventSubscription_t* subscription);
+
+#define atomic_int volatile int
+typedef struct rtRetainable
+{
+  atomic_int refCount;
+} rtRetainable;
+
+typedef struct _rbusBuffer
+{
+    int             lenAlloc;
+    int             posWrite;
+    int             posRead;
+    uint8_t*        data;
+    uint8_t         block1[64];
+} *rbusBuffer_t;
+
+struct _rbusValue
+{
+    rtRetainable retainable;
+    union
+    {
+        bool                    b;
+        char                    c;
+        unsigned char           u;
+        int8_t                  i8;
+        uint8_t                 u8;
+        int16_t                 i16;
+        uint16_t                u16;
+        int32_t                 i32;
+        uint32_t                u32;
+        int64_t                 i64;
+        uint64_t                u64;
+        float                   f32;
+        double                  f64;
+        rbusDateTime_t          tv;
+        rbusBuffer_t            bytes;
+        struct  _rbusProperty*  property;
+        struct  _rbusObject*    object;
+    } d;
+    rbusValueType_t type;
+};
+
 }
 
 extern FILE* debugLogFile;

@@ -17,6 +17,7 @@
 * limitations under the License.
 */
 
+#include "FopenMock.h"
 #include "CcspXdnsMock.h"
 
 class CcspXdnsCosaApisTestFixture : public ::testing::Test {
@@ -28,6 +29,7 @@ protected:
         g_syseventMock = new SyseventMock();
         g_rbusMock = new rbusMock();
         g_fileIOMock = new FileIOMock();
+        g_fopenMock = new FopenMock();
     }
 
     void TearDown() override
@@ -37,12 +39,14 @@ protected:
         delete g_syseventMock;
         delete g_rbusMock;
         delete g_fileIOMock;
+        delete g_fopenMock;
 
         g_syscfgMock = nullptr;
         g_safecLibMock = nullptr;
         g_syseventMock = nullptr;
         g_rbusMock = nullptr;
         g_fileIOMock = nullptr;
+        g_fopenMock = nullptr;
     }
 };
 
@@ -101,7 +105,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_xdns_handle_sysevent_notification)
     char buf[] = "1";
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -134,7 +138,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_xdns_handle_sysevent_notification2)
     char buf[] = "1";
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -167,7 +171,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_xdns_handle_sysevent_notification3)
     char buf[] = "1";
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -200,7 +204,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_xdns_handle_sysevent_notification4)
     char buf[] = "1";
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -398,7 +402,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_GetDnsMasqFileEntry1)
 
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -420,7 +424,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_GetDnsMasqFileEntry2)
 
     FILE *fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -461,7 +465,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_GetDnsMasqFileEntry3)
     strncpy(defaultEntry[1], "dnsoverride a4:83:e7:76:52:eb 75.75.75.30 2001:558:feed::7530", MAX_BUF_SIZE - 1);
     strncpy(defaultEntry[2], "dnsoverride 28:f1:0e:12:a1:a4 75.75.75.30 2001:558:feed::7530", MAX_BUF_SIZE - 1);
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -489,7 +493,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_RefreshResolvConfEntry)
 
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -513,7 +517,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_RefreshResolvConfEntry2)
 
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -537,7 +541,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_RefreshResolvConfEntry3)
 
     FILE *fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(5)
         .WillRepeatedly(Return(fp));
 
@@ -588,7 +592,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_ReplaceDnsmasqConfEntry3)
     char buf[] = "1";
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(3)
         .WillRepeatedly(Return(fp1));
 
@@ -612,7 +616,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_ReplaceDnsmasqConfEntry4)
     char buf[] = "1";
     FILE *fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(7)
         .WillRepeatedly(Return(fp));
 
@@ -641,7 +645,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_AppendDnsmasqConfEntry)
 
     FILE *fp2 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp2));
 
@@ -655,7 +659,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_AppendDnsmasqConfEntry2)
 
     FILE *fp2 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp2));
 
@@ -669,7 +673,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_AppendDnsmasqConfEntry3)
 
     FILE *fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1);
 
     AppendDnsmasqConfEntry(string1, count);
@@ -687,7 +691,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CreateDnsmasqServerConf)
 
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -708,7 +712,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CreateDnsmasqServerConf2)
 
     FILE *fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -802,7 +806,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CosaDmlGetSelfHealCfg)
     strcpy(pDnsTableEntry->DnsIPv6, "2001:558:feed::1");
     strcpy(pDnsTableEntry->Tag, "TestTag");
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_,_))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_,_))
         .Times(2)
         .WillRepeatedly(Return(fp_dnsmasq_conf));
 
@@ -853,7 +857,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CosaDmlGetSelfHealCfg2)
     strcpy(pDnsTableEntry->DnsIPv6, "2001:558:feed::1");
     strcpy(pDnsTableEntry->Tag, "TestTag");
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_,_))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_,_))
         .Times(1)
         .WillOnce(Return(fp_dnsmasq_conf));
 
@@ -890,7 +894,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize)
     pMyObject->MaxInstanceNumber = 0;
     pMyObject->ulXDNSNextInstanceNumber = 1;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(2)
         .WillRepeatedly(Return(fp1));
 
@@ -922,7 +926,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_SetXdnsConfig)
     int founddefault = 0;
     FILE *fp1 = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp1));
 
@@ -938,7 +942,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_SetXdnsConfig2)
     int founddefault = 0;
     FILE *fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(5)
         .WillRepeatedly(Return(fp));
 
@@ -966,7 +970,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_UnsetXdnsConfig)
     char confEntry[256] = {0};
     FILE *fp = NULL;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(1)
         .WillOnce(Return(fp));
 
@@ -978,7 +982,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_UnsetXdnsConfig2)
     char confEntry[256] = {0};
     FILE *fp = (FILE *)0xffffffff;
 
-    EXPECT_CALL(*g_fileIOMock, fopen(_, _))
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_, _))
         .Times(4)
         .WillRepeatedly(Return(fp));
 
@@ -998,4 +1002,39 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_UnsetXdnsConfig2)
         .WillOnce(Return(0));
 
     EXPECT_EQ(UnsetXdnsConfig(), 1);
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_eventReceiveHandler)
+{
+    rbusHandle_t handle;
+    rbusEvent_t event;
+    rbusEventSubscription_t subscription;
+
+    EXPECT_CALL(*g_rbusMock, rbusObject_GetValue(_, _))
+        .Times(1)
+        .WillOnce(Return(nullptr));
+
+    eventReceiveHandler(handle, &event, &subscription);
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_eventReceiveHandler2)
+{
+    rbusHandle_t handle;
+    rbusEvent_t event;
+    rbusEventSubscription_t subscription;
+
+    rbusValue_t value = (rbusValue_t)malloc(sizeof(_rbusValue));
+
+    value->type = RBUS_STRING;
+    value->d.bytes = (rbusBuffer_t)malloc(sizeof(_rbusBuffer));
+    value->d.bytes->data = (uint8_t*)malloc(strlen("erouter0") + 1);
+    strcpy((char*)value->d.bytes->data, "erouter0");
+    value->d.bytes->posWrite = strlen("erouter0") + 1;
+
+    const char* eventName = "Device.X_RDK_WanManager.CurrentActiveInterface";
+
+    EXPECT_CALL(*g_rbusMock, rbusObject_GetValue(_, NULL)).Times(1).WillOnce(Return(value));
+    EXPECT_CALL(*g_rbusMock, rbusValue_GetString(value, _)).Times(1).WillOnce(Return("erouter0"));
+
+    eventReceiveHandler(handle, &event, &subscription);
 }
