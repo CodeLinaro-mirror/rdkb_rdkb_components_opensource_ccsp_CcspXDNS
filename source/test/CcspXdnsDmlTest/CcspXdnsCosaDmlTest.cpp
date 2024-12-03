@@ -2379,14 +2379,17 @@ TEST_F(CcspXdnsCosaDmlTestFixture, DNSMappingTable_AddEntry)
 
     g_pCosaBEManager = (PCOSA_BACKEND_MANAGER_OBJECT)malloc(sizeof(COSA_BACKEND_MANAGER_OBJECT));
     ASSERT_NE(g_pCosaBEManager, nullptr);
+    memset(g_pCosaBEManager, 0, sizeof(COSA_BACKEND_MANAGER_OBJECT));
 
     g_pCosaBEManager->hXdns = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
     ASSERT_NE(g_pCosaBEManager->hXdns, nullptr);
+    memset(g_pCosaBEManager->hXdns, 0, sizeof(COSA_DATAMODEL_XDNS));
 
     PCOSA_DATAMODEL_XDNS pXdns = (PCOSA_DATAMODEL_XDNS)g_pCosaBEManager->hXdns;
 
     pXdns->pMappingContainer = (PCOSA_DML_MAPPING_CONTAINER)malloc(sizeof(COSA_DML_MAPPING_CONTAINER));
     ASSERT_NE(pXdns->pMappingContainer, nullptr);
+    memset(pXdns->pMappingContainer, 0, sizeof(COSA_DML_MAPPING_CONTAINER));
 
     ANSC_HANDLE pXdnsCxtLink;
 
@@ -2408,9 +2411,11 @@ TEST_F(CcspXdnsCosaDmlTestFixture, DNSMappingTable_AddEntry2)
 
     g_pCosaBEManager = (PCOSA_BACKEND_MANAGER_OBJECT)malloc(sizeof(COSA_BACKEND_MANAGER_OBJECT));
     ASSERT_NE(g_pCosaBEManager, nullptr);
+    memset(g_pCosaBEManager, 0, sizeof(COSA_BACKEND_MANAGER_OBJECT));
 
     g_pCosaBEManager->hXdns = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
     ASSERT_NE(g_pCosaBEManager->hXdns, nullptr);
+    memset(g_pCosaBEManager->hXdns, 0, sizeof(COSA_DATAMODEL_XDNS));
 
     PCOSA_DATAMODEL_XDNS pXdns = (PCOSA_DATAMODEL_XDNS)g_pCosaBEManager->hXdns;
 
@@ -2418,6 +2423,7 @@ TEST_F(CcspXdnsCosaDmlTestFixture, DNSMappingTable_AddEntry2)
 
     pXdns->pMappingContainer = (PCOSA_DML_MAPPING_CONTAINER)malloc(sizeof(COSA_DML_MAPPING_CONTAINER));
     ASSERT_NE(pXdns->pMappingContainer, nullptr);
+    memset(pXdns->pMappingContainer, 0, sizeof(COSA_DML_MAPPING_CONTAINER));
 
     ANSC_HANDLE pXdnsCxtLink;
 
